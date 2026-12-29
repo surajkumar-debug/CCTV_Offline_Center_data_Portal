@@ -7,6 +7,14 @@ const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const text = (row, key) => String(row?.row_data?.[key] ?? "");
 const unique = list => [...new Set(list.filter(Boolean))].sort();
 
+import { useEffect, useState } from "react";
+import { supabase } from "./lib/supabase";
+
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const val = (r, k) => String(r.row_data?.[k] ?? "");
+
+
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
