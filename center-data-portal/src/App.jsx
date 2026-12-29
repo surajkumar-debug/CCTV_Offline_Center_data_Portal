@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { Search, RefreshCw, LogOut, LayoutDashboard, Building2, ShieldCheck } from "lucide-react";
+import { Search, RefreshCw, LogOut, LayoutDashboard, Building2, ShieldCheck, Download, X } from "lucide-react";
 
-const value = (row, key) => row?.row_data?.[key] ?? "";
+const PAGE = 50;
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const text = (row, key) => String(row?.row_data?.[key] ?? "");
+const unique = list => [...new Set(list.filter(Boolean))].sort();
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -14,6 +17,10 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [lastLoaded, setLastLoaded] = useState(null);
+  const [type, setType] = useState("");
+  const [code, setCode] = useState("");
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -49,11 +56,44 @@ export default function App() {
 
   async function signOut() { await supabase.auth.signOut(); }
 
+  // Sheet ka column order "__columns" se aata hai (jsonb key order save nahi karta)
+  const columns = useMemo(() => {
+    const saved = rows.find(r => r.row_data?.__columns)?.row_data.__columns;
+    const all = saved || [...new Set(rows.flatMap(r => Object.keys(r.row_data || {})))].filter(k => k !== "__columns");
+    const main = all.find(k => norm(k) === "centername") || all.find(k => norm(k).includes("centername"));
+    return main ? [main, ...all.filter(k => k !== main)] : all;
+  }, [rows]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(r => JSON.stringify(r.row_data || {}).toLowerCase().includes(q));
-  }, [rows, query]);
+    return rows.filter(r =>
+      (!type || r.vendor_type === type) &&
+      (!code || r.vendor_code === code) &&
+      (!q || columns.some(k => text(r, k).toLowerCase().includes(q))));
+  }, [rows, columns, query, type, code]);
+
+  useEffect(() => setPage(0), [query, type, code]);
+  useEffect(() => {
+    const esc = e => e.key === "Escape" && setSelected(null);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, []);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const current = Math.min(page, pages - 1);
+
+  function downloadCsv() {
+    const cell = v => {
+      let s = String(v);
+      if (/^[=+@\t\r]|^-(?!\d)/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const lines = [columns.map(cell).join(","), ...filtered.map(r => columns.map(k => cell(text(r, k))).join(","))];
+    const url = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = "center-list.csv"; link.click();
+    URL.revokeObjectURL(url);
+  }
 
   if (!supabase) return <main className="center"><section className="panel"><h1>Portal setup required</h1><p>Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in your Vercel environment variables, then redeploy.</p></section></main>;
 
@@ -74,22 +114,33 @@ export default function App() {
       <div className="side-user"><div className="avatar">{(profile?.full_name || session.user.email).slice(0,1).toUpperCase()}</div><div><b>{profile?.full_name || "Portal User"}</b><small>{profile?.role || "vendor"}</small></div></div>
     </aside>
     <main className="content">
-      <header className="topbar"><div><p className="eyebrow">WORKSPACE / OVERVIEW</p><h1>Center List Datewise</h1></div><button className="ghost" onClick={signOut}><LogOut size={16}/> Sign out</button></header>
+      <header className="topbar"><div><h1>Center List Datewise</h1><p className="muted">{filtered.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} records, {columns.length} columns{lastLoaded && `, loaded ${lastLoaded.toLocaleTimeString()}`}</p></div><button className="ghost" onClick={signOut}><LogOut size={16}/> Sign out</button></header>
       {error && <div className="error">{error}</div>}
-      <section className="stats">
-        <article className="stat-card"><span>Visible records</span><strong>{rows.length.toLocaleString("en-IN")}</strong><small>Rows allowed by your access</small></article>
-        <article className="stat-card"><span>Filtered records</span><strong>{filtered.length.toLocaleString("en-IN")}</strong><small>Current search result</small></article>
-        <article className="stat-card"><span>Account role</span><strong className="role">{profile?.role || "vendor"}</strong><small>Controlled by database policy</small></article>
-      </section>
       <section className="table-panel">
-        <div className="table-heading"><div><h2>Center records</h2><p className="muted">Data synchronized from Google Sheets</p></div><button className="secondary" onClick={loadProfileAndRows} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></div>
-        <div className="search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search visible records..."/></div>
-        <div className="table-wrap"><table><thead><tr><th>Sheet row</th><th>Project Code</th><th>Center Name</th><th>City</th><th>Vendor Type</th><th>Vendor Code</th><th>Vendor Name</th></tr></thead>
-          <tbody>{filtered.map(r=><tr key={r.id}><td>{r.sheet_row_number}</td><td>{value(r,"Project Code")}</td><td>{value(r,"Center Name")}</td><td>{value(r,"City")}</td><td>{r.vendor_type}</td><td>{r.vendor_code}</td><td>{value(r,"Vendor Name")}</td></tr>)}
-          {!loading && filtered.length===0 && <tr><td colSpan="7" className="empty">No records found or no data has been synchronized yet.</td></tr>}
-          {loading && <tr><td colSpan="7" className="empty">Loading records…</td></tr>}</tbody></table></div>
-        <div className="table-footer"><span>Showing up to 5,000 records</span><span>{lastLoaded ? `Last loaded ${lastLoaded.toLocaleTimeString()}` : "Not loaded yet"}</span></div>
+        <div className="toolbar">
+          <div className="search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search all columns"/></div>
+          <select value={type} onChange={e=>setType(e.target.value)} aria-label="Vendor type"><option value="">All vendor types</option>{unique(rows.map(r=>r.vendor_type)).map(v=><option key={v}>{v}</option>)}</select>
+          <select value={code} onChange={e=>setCode(e.target.value)} aria-label="Vendor code"><option value="">All vendor codes</option>{unique(rows.map(r=>r.vendor_code)).map(v=><option key={v}>{v}</option>)}</select>
+          <button className="secondary" onClick={loadProfileAndRows} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button>
+          <button className="primary" onClick={downloadCsv} disabled={!filtered.length}><Download size={16}/> Download CSV</button>
+        </div>
+        <div className="table-wrap"><table>
+          <thead><tr>{columns.map(k=><th key={k}>{k}</th>)}</tr></thead>
+          <tbody>
+            {filtered.slice(current*PAGE, (current+1)*PAGE).map(r=><tr key={r.id} tabIndex={0} onClick={()=>setSelected(r)} onKeyDown={e=>e.key==="Enter" && setSelected(r)}>{columns.map(k=><td key={k} title={text(r,k)}>{text(r,k)}</td>)}</tr>)}
+            {!filtered.length && <tr><td colSpan={columns.length || 1} className="empty">{loading ? "Loading records…" : "No records found. Clear the filters or press Refresh."}</td></tr>}
+          </tbody>
+        </table></div>
+        <div className="table-footer"><span>Click a row to see full details</span>
+          <span className="pager"><button className="ghost" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button> Page {current+1} of {pages} <button className="ghost" disabled={current>=pages-1} onClick={()=>setPage(current+1)}>Next</button></span></div>
       </section>
     </main>
+    {selected && <div className="overlay" onClick={()=>setSelected(null)}>
+      <aside className="drawer" onClick={e=>e.stopPropagation()}>
+        <header><h2>{text(selected, columns[0]) || "Record"}</h2><button className="ghost" onClick={()=>setSelected(null)} aria-label="Close"><X size={16}/></button></header>
+        <p className="muted">Sheet row {selected.sheet_row_number}</p>
+        <dl>{columns.filter(k=>text(selected,k)).map(k=><div key={k}><dt>{k}</dt><dd>{text(selected,k)}</dd></div>)}</dl>
+      </aside>
+    </div>}
   </div>;
 }
