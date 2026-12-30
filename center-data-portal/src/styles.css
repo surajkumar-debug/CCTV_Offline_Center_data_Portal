@@ -80,3 +80,21 @@ nav{display:flex;flex-direction:column;gap:6px}.nav-item,nav .nav-active{border:
 .tools{display:contents}.freeze{display:flex!important;align-items:center;gap:6px;margin:0;font-size:13px}.freeze input{width:58px;margin:0}
 .popwrap{position:relative}.colpanel{position:absolute;top:44px;left:0;z-index:25;width:300px;max-height:60vh;columns:1;padding:12px;background:#fff;border:1px solid #dce6e9;border-radius:12px;box-shadow:0 12px 30px #17384a26}
 .users{width:100%}.users td{max-width:none}.drawer.wide{width:min(720px,100%)}.find{flex:1;width:auto;margin:0}
+
+/* v3: dense, sidebar rail, filter popup, dashboard, themes */
+.app-shell{grid-template-columns:200px 1fr}.app-shell.collapsed{grid-template-columns:58px 1fr}.app-shell.collapsed .sidebar{display:flex;padding:14px 8px}.app-shell.collapsed .content{grid-column:auto}
+.sidebar{padding:14px 10px}.burger{border:0;background:none;color:inherit;padding:6px}.collapsed .side-brand>:not(.burger),.collapsed .sidebar>:not(.side-brand):not(nav){display:none}.collapsed nav button{font-size:0;justify-content:center;gap:0}.collapsed nav{flex-direction:column}
+.grid th,.grid td{height:28px!important;font-size:12px;padding:0 8px}.grid thead th{height:32px!important;padding-right:30px}.grid thead .groups th{height:28px!important}.pin button{padding:0}
+.toolbar button,.toolbar select,.toolbar .search input{min-height:32px;padding-top:4px;padding-bottom:4px;font-size:12px}.table-wrap{max-height:calc(100vh - 165px)}
+.fbtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:22px;height:22px;padding:0;border-radius:5px;background:#fff;color:#102b3b}.fbtn.on{background:#ffb020;color:#102b3b}
+.filter-pop{width:260px;padding:12px;border-radius:12px;font-size:13px;color:#102b3b}.filter-pop header{margin-bottom:8px}.filter-pop header b,.filter-pop header small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filter-pop>input{width:100%;margin:0}.filter-pop label{display:flex;gap:8px;align-items:center;margin:0;padding:4px 2px;font-weight:400}.filter-pop label input{width:15px;height:15px;margin:0}.filter-pop .all{border-bottom:1px solid #e1e9ec;font-weight:700}.filter-pop footer{display:flex;justify-content:space-between;margin-top:8px}
+.dash .kpis{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.dash .kpis div{padding:10px 14px}.dash .kpis strong{font-size:22px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-bottom:10px}.chart{background:#fff;border:1px solid #e1e9ec;border-radius:12px;padding:12px;min-width:0}.chart h3{margin:0 0 8px;font-size:13px}
+.donut{display:flex;gap:14px;align-items:center}.donut svg{width:130px;flex:none}.donut ul{list-style:none;margin:0;padding:0;font-size:12px}.donut button{border:0;background:none;color:inherit;padding:3px}.donut i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.columns{display:flex;gap:6px;align-items:flex-end}.columns button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:inherit;font-size:11px;padding:0}.columns i{width:100%;border-radius:5px 5px 0 0}.columns span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum{border-collapse:separate;border-spacing:0}.sum th,.sum td{padding:6px 10px;font-size:12px;white-space:nowrap;text-align:right;border-bottom:1px solid #e1e9ec}.sum thead th{position:sticky;top:0;background:#dcecea;color:#102b3b}.sum tfoot td{position:sticky;bottom:0;background:#fff3d6;color:#102b3b;font-weight:700}
+[data-theme=blue] .sidebar{background:#14296b}[data-theme=plum] .sidebar{background:#3d1638}
+[data-theme=blue] .primary,[data-theme=blue] .chips .on{background:#2f55d4}[data-theme=plum] .primary,[data-theme=plum] .chips .on{background:#8a2c6d}
+[data-theme=dark] body,[data-theme=dark] .app-shell{background:#0e151b;color:#dce6ec}
+[data-theme=dark] :is(.apphead,.table-panel,.chart,.menu,.filter-pop,.colpanel,.drawer,.grid td,.grid tbody tr:hover td,select,input,.ghost,.chips button:not(.on)){background:#17222b!important;color:#dce6ec!important;border-color:#2b3b47!important}
+[data-theme=dark] :is(h1,h2,h3,.who,.muted,dt){color:#dce6ec}

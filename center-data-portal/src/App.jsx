@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { Search, RefreshCw, LogOut, LayoutDashboard, Building2, ShieldCheck, Download, X } from "lucide-react";
-import { Admin, Summary } from "./Admin";
+import { Admin } from "./Admin";
+import { Dashboard } from "./Dashboard";
+import { Menu, Table2, PieChart, Users } from "lucide-react";
 import { DataTable } from "./Table";
 import { SyncButton } from "./SyncButton";
 import { Header } from "./Header";
 import { HeaderFilter, OtpLogin, ChangePassword } from "./Extra";
 
-const PAGE = 50;
+const PAGE = 200;
 const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const text = (row, key) => String(row?.row_data?.[key] ?? "");
 const unique = list => [...new Set(list.filter(Boolean))].sort();
@@ -26,6 +28,8 @@ export default function App() {
   const [cols, setCols] = useState([]);
   const [meta, setMeta] = useState({});
   const [tools, setTools] = useState(null);
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem("theme") || "light"; } catch { return "light"; } });
+  useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem("theme", theme); } catch {} }, [theme]);
   const [menu, setMenu] = useState(() => window.innerWidth > 800);
   const [filters, setFilters] = useState({});
   const [open, setOpen] = useState(null);
@@ -114,9 +118,8 @@ export default function App() {
   </form></main>;
 
   return <div className={menu ? "app-shell" : "app-shell collapsed"}>
-    <button className="menu-toggle" onClick={()=>setMenu(!menu)} aria-label="Show or hide menu" title="Show or hide menu">☰</button>
-    <aside className="sidebar"><div className="side-brand"><div className="brand-mark small"><Building2 size={19}/></div><span>Center Portal</span></div>
-      <nav>{[["data","Center data"],["summary","Dashboard"],...(profile?.role==="admin"?[["admin","Admin"]]:[])].map(([id,label])=><button key={id} className={view===id?"nav-active":"nav-item"} onClick={()=>{setView(id);setOpen(null);}}><LayoutDashboard size={18}/> {label}</button>)}</nav>
+    <aside className="sidebar"><div className="side-brand"><button className="burger" onClick={()=>setMenu(!menu)} aria-label="Show or hide menu"><Menu size={20}/></button><div className="brand-mark small"><Building2 size={19}/></div><span>Center Portal</span></div>
+      <nav>{[["data","Center data"],["summary","Dashboard"],...(profile?.role==="admin"?[["admin","Admin"]]:[])].map(([id,label])=><button key={id} className={view===id?"nav-active":"nav-item"} onClick={()=>{setView(id);setOpen(null);}}>{id==="data"?<Table2 size={18}/>:id==="summary"?<PieChart size={18}/>:<Users size={18}/>} {label}</button>)}</nav>
       <div className="side-note"><ShieldCheck size={16}/> Secure vendor access</div>
       <div className="side-user"><div className="avatar">{(profile?.full_name || session.user.email).slice(0,1).toUpperCase()}</div><div><b>{profile?.full_name || "Portal User"}</b><small>{profile?.role || "vendor"}</small></div></div>
     </aside>
@@ -125,13 +128,14 @@ export default function App() {
       {profile?.role==="admin" && <SyncButton onDone={loadProfileAndRows}/>}
       <p className="muted">{filtered.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} records, {columns.length} columns{lastLoaded && `, loaded ${lastLoaded.toLocaleTimeString()}`}</p>
       {error && <div className="error">{error}</div>}
-      {view==="summary" && <Summary rows={filtered} columns={columns} onPick={(k,v)=>{setFilters({...filters,[k]:[v]});setView("data");}}/>}
+      {view==="summary" && <Dashboard rows={filtered} columns={columns} onPick={(k,v)=>{setFilters({...filters,[k]:[v]});setView("data");}}/>}
       {view==="admin" && profile?.role==="admin" && <Admin columns={columns} rows={rows}/>}
       {view==="data" && <section className="table-panel">
         <div className="toolbar">
           <div className="search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search all columns"/></div>
           <button className="ghost" onClick={()=>{setFilters({});setQuery("");}}>Clear filters</button>
           <span className="tools" ref={setTools}/>
+          <select value={theme} onChange={e=>setTheme(e.target.value)} aria-label="Theme">{["light","dark","blue","plum"].map(t=><option key={t} value={t}>{t[0].toUpperCase()+t.slice(1)} theme</option>)}</select>
           <button className="secondary" onClick={loadProfileAndRows} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button>
           <button className="primary" onClick={downloadCsv} disabled={!filtered.length}><Download size={16}/> Download CSV</button>
         </div>

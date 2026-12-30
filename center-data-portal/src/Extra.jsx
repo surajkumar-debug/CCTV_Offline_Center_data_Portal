@@ -13,9 +13,11 @@ export function HeaderFilter({ open, rows, filters, setFilters, close }) {
   const set = list => setFilters({ ...filters, [open.col]: list });
   const shown = all.filter(v => v.toLowerCase().includes(q.toLowerCase()));
   return <div className="filter-pop" ref={ref} style={{ top: open.top, left: Math.max(8, Math.min(open.left, window.innerWidth - 268)) }}>
+    <header><b title={open.col}>{open.col}</b><small>{picked.length} of {all.length} selected</small></header>
     <input autoFocus placeholder="Search values" value={q} onChange={e => setQ(e.target.value)} />
-    <div className="filter-actions"><button onClick={() => set(shown)}>Select shown</button><button onClick={() => set([])}>Clear all</button><button onClick={() => { const n = { ...filters }; delete n[open.col]; setFilters(n); close(); }}>Reset</button><button onClick={close}>Done</button></div>
+    <label className="all"><input type="checkbox" checked={shown.every(v => picked.includes(v))} onChange={c => set(c.target.checked ? [...new Set([...picked, ...shown])] : picked.filter(v => !shown.includes(v)))} />Select all</label>
     <div className="filter-list">{shown.map(v => <label key={v}><input type="checkbox" checked={picked.includes(v)} onChange={() => set(picked.includes(v) ? picked.filter(x => x !== v) : [...picked, v])} />{v || "(Blank)"}</label>)}</div>
+    <footer><button className="ghost" onClick={() => { const n = { ...filters }; delete n[open.col]; setFilters(n); close(); }}>Clear filter</button><button className="primary" onClick={close}>Done</button></footer>
   </div>;
 }
 

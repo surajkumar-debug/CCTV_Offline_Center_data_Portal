@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDismiss } from "./useDismiss";
+import { Filter } from "lucide-react";
 
 const W = 170;
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -37,11 +38,11 @@ export function DataTable({ userKey, columns, meta, all, rows, filters, onFilter
   });
   const hasGroups = groups.some(x => x.g);
   const pinRows = all.filter(r => pinned.includes(r.id));
-  const headH = hasGroups ? 70 : 40;
+  const headH = hasGroups ? 60 : 32;
 
   const line = (r, pin) => <tr key={r.id} className={pin >= 0 ? "pinned" : ""} onClick={() => onRow(r)}>
-    <td className="pin" style={pin >= 0 ? { top: headH + pin * 36 } : {}}><button title="Freeze row" onClick={e => { e.stopPropagation(); set({ pinned: toggle(pinned, r.id) }); }}>{pin >= 0 ? "★" : "☆"}</button></td>
-    {shown.map((c, i) => <td key={c} title={String(r.row_data[c] ?? "")} style={{ ...size(c), ...stick(i), ...(pin >= 0 ? { position: "sticky", top: headH + pin * 36, zIndex: i < frozen ? 3 : 2 } : {}) }}>{r.row_data[c]}</td>)}
+    <td className="pin" style={pin >= 0 ? { top: headH + pin * 28 } : {}}><button title="Freeze row" onClick={e => { e.stopPropagation(); set({ pinned: toggle(pinned, r.id) }); }}>{pin >= 0 ? "★" : "☆"}</button></td>
+    {shown.map((c, i) => <td key={c} title={String(r.row_data[c] ?? "")} style={{ ...size(c), ...stick(i), ...(pin >= 0 ? { position: "sticky", top: headH + pin * 28, zIndex: i < frozen ? 3 : 2 } : {}) }}>{r.row_data[c]}</td>)}
   </tr>;
 
   return <>
@@ -56,10 +57,10 @@ export function DataTable({ userKey, columns, meta, all, rows, filters, onFilter
     <div className="table-wrap"><table className="grid">
       <thead>
         {hasGroups && <tr className="groups"><th className="pin" />{groups.map(x => <th key={x.i} colSpan={x.n} style={stick(x.i)}>{x.g}</th>)}</tr>}
-        <tr><th className="pin" style={{ top: headH - 40 }} />{shown.map((c, i) => {
+        <tr><th className="pin" style={{ top: headH - 32 }} />{shown.map((c, i) => {
           const bg = meta[c]?.c && meta[c].c !== "#ffffff" ? meta[c].c : "#f3f7f8";
-          return <th key={c} title={c} style={{ ...size(c), ...stick(i), top: headH - 40, zIndex: i < frozen ? 5 : 4, background: bg, color: ink(bg) }}><span>{c}</span>
-            <button className={filters[c] ? "fbtn on" : "fbtn"} aria-label={"Filter " + c} onClick={e => { const b = e.currentTarget.getBoundingClientRect(); onFilter({ col: c, top: b.bottom + 4, left: b.left }); }}>▾</button><i className="resize" title="Drag to resize" onPointerDown={e => resize(e, c)} /></th>;
+          return <th key={c} title={c} style={{ ...size(c), ...stick(i), top: headH - 32, zIndex: i < frozen ? 5 : 4, background: bg, color: ink(bg) }}><span>{c}</span>
+            <button className={filters[c] ? "fbtn on" : "fbtn"} aria-label={"Filter " + c} onClick={e => { const b = e.currentTarget.getBoundingClientRect(); onFilter({ col: c, top: b.bottom + 4, left: b.left }); }}><Filter size={14} strokeWidth={2.5}/></button><i className="resize" title="Drag to resize" onPointerDown={e => resize(e, c)} /></th>;
         })}</tr>
       </thead>
       <tbody>{pinRows.map((r, i) => line(r, i))}{rows.filter(r => !pinned.includes(r.id)).map(r => line(r, -1))}</tbody>
