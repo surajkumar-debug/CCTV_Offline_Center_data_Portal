@@ -64,3 +64,10 @@ nav{display:flex;flex-direction:column;gap:6px}.nav-item,nav .nav-active{border:
 .find{width:100%;margin-top:10px}.badge{display:inline-block!important;margin-left:8px;padding:2px 8px;border-radius:10px;background:#dcecea;text-transform:uppercase}.rule{margin:12px 0;padding:12px;border:1px solid #e1e9ec;border-radius:10px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}.kpis div{padding:18px;border-radius:14px;color:#fff;background:linear-gradient(135deg,#102b3b,#087e75)}.kpis strong{display:block;font-size:28px}
 .bar{display:grid;grid-template-columns:minmax(120px,240px) 1fr 100px;gap:12px;width:100%;border:0;background:none;text-align:left;padding:7px 0}.bar i{background:#edf3f4;border-radius:6px}.bar b{display:block;height:100%;min-height:16px;border-radius:6px;background:linear-gradient(90deg,#087e75,#4cc3b0)}.bar em{font-style:normal;text-align:right}
+
+/* header, profile, sync, resize */
+.apphead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;padding:14px 20px;background:#fff;border:1px solid #e1e9ec;border-radius:14px}.apphead h1{margin:0;font-size:22px}.apphead p{margin:2px 0 0}
+.profile{position:relative}.who{display:flex;gap:10px;align-items:center;border:0;background:none;text-align:left}.who i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#087e75;color:#fff;font-style:normal;font-weight:700}.who small{display:block;color:#758692}
+.menu{position:absolute;right:0;top:50px;z-index:30;width:260px;display:flex;flex-direction:column;gap:8px;padding:16px;background:#fff;border:1px solid #dce6e9;border-radius:12px;box-shadow:0 12px 30px #17384a26}.menu small{color:#758692;overflow-wrap:anywhere}
+.syncbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;font-size:13px}
+.grid thead th span{max-width:calc(100% - 30px)}.resize{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;touch-action:none}.resize:hover{background:#087e75}

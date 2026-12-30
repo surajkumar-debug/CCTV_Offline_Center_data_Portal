@@ -93,7 +93,7 @@ export function OtpLogin() {
   const [msg, setMsg] = useState("");
   async function send() {
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
-    setMsg(error ? error.message : "OTP email pe bheja gaya");
+    setMsg(error ? error.message : "OTP sent to your email");
     if (!error) setSent(true);
   }
   async function verify() {
@@ -105,7 +105,7 @@ export function OtpLogin() {
     {sent && <input inputMode="numeric" placeholder="OTP" value={code} onChange={e => setCode(e.target.value)} />}
     <button type="button" className="primary" onClick={sent ? verify : send}>{sent ? "Verify and login" : "Send OTP"}</button>
     {sent && <button type="button" className="ghost" onClick={send}>Resend</button>}
-    <p className="muted">{msg || "Password bhool gaye? OTP se login karke Change password dabao."}</p>
+    <p className="muted">{msg || "Forgot password? Log in with OTP, then use Change password."}</p>
   </details>;
 }
 
@@ -114,9 +114,9 @@ export function ChangePassword() {
   const [pass, setPass] = useState("");
   const [msg, setMsg] = useState("");
   async function save() {
-    if (pass.length < 8) return setMsg("Kam se kam 8 characters");
+    if (pass.length < 8) return setMsg("Use at least 8 characters");
     const { error } = await supabase.auth.updateUser({ password: pass });
-    setMsg(error ? error.message : "Password badal gaya");
+    setMsg(error ? error.message : "Password changed");
     if (!error) setPass("");
   }
   if (!show) return <button className="ghost" onClick={() => setShow(true)}>Change password</button>;

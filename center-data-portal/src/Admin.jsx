@@ -55,17 +55,17 @@ export function Admin({ columns, rows }) {
       <input className="find" placeholder="Search users" value={q} onChange={e => setQ(e.target.value)} />
       <ul>{users.filter(x => x.email.includes(q.toLowerCase())).map(x => <li key={x.id}><button className={u?.id === x.id ? "on" : ""} onClick={() => { setMsg(""); setU({ ...blank, ...x, password: "", scopes: x.scopes || {}, columns: x.columns || [], vendors: (x.vendors || []).join("\n") }); }}>{x.email}<small className="badge">{x.role}</small></button></li>)}</ul>
     </div>
-    {!u ? <p className="muted">User chuno ya Add user dabao.</p> : <div>
+    {!u ? <p className="muted">Select a user or click Add user.</p> : <div>
       <h3>1. Login</h3>
       <div className="new-user"><input placeholder="Email" value={u.email} disabled={!!u.id} onChange={e => patch({ email: e.target.value })} />
         <input type="password" autoComplete="new-password" placeholder={u.id ? "New password (optional)" : "Password (8+)"} value={u.password} onChange={e => patch({ password: e.target.value })} /></div>
       <h3>2. Role</h3>
       <div className="chips">{ROLES.map(r => <button key={r} className={u.role === r ? "on" : ""} onClick={() => patch({ role: r })}>{r.toUpperCase()}</button>)}</div>
-      {!full && <p className="muted">Admin aur MIS ko saara data dikhta hai.</p>}
+      {!full && <p className="muted">Admin and MIS can see all data.</p>}
       {full && <>
         <h3>3. Data access</h3>
         {u.role === "vendor" ? <textarea rows="3" placeholder="Vendor code per line (CODE or CODE:Type)" value={u.vendors} onChange={e => patch({ vendors: e.target.value })} /> : <>
-          <select value="" onChange={e => patch({ scopes: { ...u.scopes, [e.target.value]: [] } })}><option value="">+ Column chuno</option>{columns.map(c => <option key={c}>{c}</option>)}</select>
+          <select value="" onChange={e => patch({ scopes: { ...u.scopes, [e.target.value]: [] } })}><option value="">+ Choose a column</option>{columns.map(c => <option key={c}>{c}</option>)}</select>
           {Object.entries(u.scopes).map(([c, picked]) => <div key={c} className="rule"><b>{c}</b> <button className="ghost" onClick={() => { const s = { ...u.scopes }; delete s[c]; patch({ scopes: s }); }}>Remove</button>
             <div className="checks">{uniq(rows, c).map(v => <label key={v}><input type="checkbox" checked={picked.includes(v)} onChange={() => patch({ scopes: { ...u.scopes, [c]: flip(picked, v) } })} />{v}</label>)}</div></div>)}
         </>}
