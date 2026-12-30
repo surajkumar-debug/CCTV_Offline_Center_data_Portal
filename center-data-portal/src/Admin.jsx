@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { useDismiss } from "./useDismiss";
 
 const ROLES = ["admin", "mis", "zm", "pm", "pc", "ap", "vendor"];
 const num = v => Number(String(v ?? "").replace(/[^0-9.-]/g, "")) || 0;
 const uniq = (rows, c) => [...new Set(rows.map(r => String(r.row_data[c] ?? "")).filter(Boolean))].sort();
 const flip = (l, v) => l.includes(v) ? l.filter(x => x !== v) : [...l, v];
-const blank = { email: "", password: "", role: "zm", scopes: {}, columns: [], vendors: "" };
+const day = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "-";
+const blank = { full_name: "", department: "", email: "", password: "", role: "zm", scopes: {}, columns: [], vendors: "" };
 
 export function Admin({ columns, rows }) {
   const [users, setUsers] = useState([]);
@@ -20,6 +22,7 @@ export function Admin({ columns, rows }) {
     return data || [];
   }
   useEffect(() => { load(); }, []);
+  const drawer = useDismiss(() => setU(null));
   const patch = p => setU({ ...u, ...p });
   const full = !["admin", "mis"].includes(u?.role);
 
@@ -44,18 +47,26 @@ export function Admin({ columns, rows }) {
         p_scopes: Object.fromEntries(Object.entries(u.scopes).filter(([, v]) => v.length)),
         p_vendors: u.vendors.split(/[,\n]/).map(v => v.trim()).filter(Boolean) });
       if (error) throw error;
+      const { error: pe } = await supabase.rpc("admin_save_profile", { p_user: id, p_name: u.full_name || "", p_department: u.department || "" });
+      if (pe) throw pe;
       setMsg("Saved"); load();
     } catch (e) { setMsg(e.message); }
     setBusy(false);
   }
 
-  return <section className="table-panel admin">
-    <div>
-      <button className="primary" onClick={() => { setU({ ...blank }); setMsg(""); }}>+ Add user</button>
-      <input className="find" placeholder="Search users" value={q} onChange={e => setQ(e.target.value)} />
-      <ul>{users.filter(x => x.email.includes(q.toLowerCase())).map(x => <li key={x.id}><button className={u?.id === x.id ? "on" : ""} onClick={() => { setMsg(""); setU({ ...blank, ...x, password: "", scopes: x.scopes || {}, columns: x.columns || [], vendors: (x.vendors || []).join("\n") }); }}>{x.email}<small className="badge">{x.role}</small></button></li>)}</ul>
-    </div>
-    {!u ? <p className="muted">Select a user or click Add user.</p> : <div>
+  const found = users.filter(x => [x.email, x.full_name, x.department, x.role].join(" ").toLowerCase().includes(q.toLowerCase()));
+  return <section className="table-panel">
+    <div className="toolbar"><input className="find" placeholder="Search name, email, role, department" value={q} onChange={e => setQ(e.target.value)} />
+      <button className="primary" onClick={() => { setU({ ...blank }); setMsg(""); }}>+ Add user</button></div>
+    <div className="table-wrap"><table className="users">
+      <thead><tr>{["Name", "Email", "Role", "Department", "Created", "Last login", ""].map(h => <th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{found.map(x => <tr key={x.id} onPointerDown={e => e.stopPropagation()} onClick={() => { setMsg(""); setU({ ...blank, ...x, full_name: x.full_name || "", department: x.department || "", password: "", scopes: x.scopes || {}, columns: x.columns || [], vendors: (x.vendors || []).join("\n") }); }}>
+        <td>{x.full_name || "-"}</td><td>{x.email}</td><td><small className="badge">{x.role}</small></td><td>{x.department || "-"}</td><td>{day(x.created_at)}</td><td>{day(x.last_login)}</td><td><button className="ghost">Edit</button></td></tr>)}</tbody>
+    </table></div>
+    {u && <div className="overlay"><div className="drawer wide" ref={drawer}>
+      <header><h2>{u.id ? "Edit user" : "Add user"}</h2><button className="ghost" onClick={() => setU(null)}>Close</button></header>
+      <h3>Details</h3>
+      <div className="new-user"><input placeholder="Full name" value={u.full_name} onChange={e => patch({ full_name: e.target.value })} /><input placeholder="Department" value={u.department} onChange={e => patch({ department: e.target.value })} /></div>
       <h3>1. Login</h3>
       <div className="new-user"><input placeholder="Email" value={u.email} disabled={!!u.id} onChange={e => patch({ email: e.target.value })} />
         <input type="password" autoComplete="new-password" placeholder={u.id ? "New password (optional)" : "Password (8+)"} value={u.password} onChange={e => patch({ password: e.target.value })} /></div>
@@ -73,7 +84,7 @@ export function Admin({ columns, rows }) {
         <div className="checks">{columns.map(c => <label key={c}><input type="checkbox" checked={u.columns.includes(c)} onChange={() => patch({ columns: flip(u.columns, c) })} />{c}</label>)}</div>
       </>}
       <button className="primary" disabled={busy} onClick={save}>{busy ? "Saving…" : u.id ? "Save changes" : "Create user"}</button> {msg}
-    </div>}
+    </div></div>}
   </section>;
 }
 

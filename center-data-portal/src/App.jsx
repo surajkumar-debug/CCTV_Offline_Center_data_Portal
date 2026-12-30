@@ -25,6 +25,8 @@ export default function App() {
   const [view, setView] = useState("data");
   const [cols, setCols] = useState([]);
   const [meta, setMeta] = useState({});
+  const [tools, setTools] = useState(null);
+  const [menu, setMenu] = useState(() => window.innerWidth > 800);
   const [filters, setFilters] = useState({});
   const [open, setOpen] = useState(null);
   const [page, setPage] = useState(0);
@@ -111,14 +113,15 @@ export default function App() {
     <OtpLogin/>
   </form></main>;
 
-  return <div className="app-shell">
+  return <div className={menu ? "app-shell" : "app-shell collapsed"}>
+    <button className="menu-toggle" onClick={()=>setMenu(!menu)} aria-label="Show or hide menu" title="Show or hide menu">☰</button>
     <aside className="sidebar"><div className="side-brand"><div className="brand-mark small"><Building2 size={19}/></div><span>Center Portal</span></div>
       <nav>{[["data","Center data"],["summary","Dashboard"],...(profile?.role==="admin"?[["admin","Admin"]]:[])].map(([id,label])=><button key={id} className={view===id?"nav-active":"nav-item"} onClick={()=>{setView(id);setOpen(null);}}><LayoutDashboard size={18}/> {label}</button>)}</nav>
       <div className="side-note"><ShieldCheck size={16}/> Secure vendor access</div>
       <div className="side-user"><div className="avatar">{(profile?.full_name || session.user.email).slice(0,1).toUpperCase()}</div><div><b>{profile?.full_name || "Portal User"}</b><small>{profile?.role || "vendor"}</small></div></div>
     </aside>
     <main className="content">
-      <Header user={session.user} role={profile?.role} onSignOut={signOut}/>
+      <Header user={session.user} role={profile?.role} fullName={profile?.full_name} onSignOut={signOut}/>
       {profile?.role==="admin" && <SyncButton onDone={loadProfileAndRows}/>}
       <p className="muted">{filtered.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} records, {columns.length} columns{lastLoaded && `, loaded ${lastLoaded.toLocaleTimeString()}`}</p>
       {error && <div className="error">{error}</div>}
@@ -128,10 +131,11 @@ export default function App() {
         <div className="toolbar">
           <div className="search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search all columns"/></div>
           <button className="ghost" onClick={()=>{setFilters({});setQuery("");}}>Clear filters</button>
+          <span className="tools" ref={setTools}/>
           <button className="secondary" onClick={loadProfileAndRows} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button>
           <button className="primary" onClick={downloadCsv} disabled={!filtered.length}><Download size={16}/> Download CSV</button>
         </div>
-        <DataTable key={session.user.id} userKey={"view:"+session.user.id} columns={columns} meta={meta} all={filtered} rows={filtered.slice(current*PAGE,(current+1)*PAGE)} filters={filters} onFilter={setOpen} onRow={setSelected}/>
+        <DataTable tools={tools} key={session.user.id} userKey={"view:"+session.user.id} columns={columns} meta={meta} all={filtered} rows={filtered.slice(current*PAGE,(current+1)*PAGE)} filters={filters} onFilter={setOpen} onRow={setSelected}/>
         <div className="table-footer"><span>Click a row to see full details</span>
           <span className="pager"><button className="ghost" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button> Page {current+1} of {pages} <button className="ghost" disabled={current>=pages-1} onClick={()=>setPage(current+1)}>Next</button></span></div>
       </section>}

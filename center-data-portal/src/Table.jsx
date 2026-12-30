@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useDismiss } from "./useDismiss";
 
 const W = 170;
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const ink = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? "#102b3b" : "#fff"; };
 
-export function DataTable({ userKey, columns, meta, all, rows, filters, onFilter, onRow }) {
+export function DataTable({ userKey, columns, meta, all, rows, filters, onFilter, onRow, tools }) {
+  const pop = useDismiss(() => setPanel(false));
   const [prefs, setPrefs] = useState(() => read(userKey));
   const [panel, setPanel] = useState(false);
   useEffect(() => { try { localStorage.setItem(userKey, JSON.stringify(prefs)); } catch {} }, [prefs, userKey]);
@@ -42,14 +45,14 @@ export function DataTable({ userKey, columns, meta, all, rows, filters, onFilter
   </tr>;
 
   return <>
-    <div className="gridbar">
-      <label>Freeze columns <input type="number" min="0" max="5" value={frozen} onChange={e => set({ frozen: Math.max(0, Math.min(5, Number(e.target.value))) })} /></label>
-      <button className="ghost" onClick={() => setPanel(!panel)}>Arrange columns</button>
+    {tools && createPortal(<>
+      <label className="freeze">Freeze <input type="number" min="0" max="5" value={frozen} onChange={e => set({ frozen: Math.max(0, Math.min(5, Number(e.target.value))) })} /></label>
+      <span className="popwrap" ref={pop}><button className="ghost" onClick={() => setPanel(!panel)}>Columns ▾</button>
+        {panel && <div className="colpanel">{order.map((c, i) => <div key={c}>
+          <label><input type="checkbox" checked={!hidden.includes(c)} onChange={() => set({ hidden: toggle(hidden, c) })} />{c}</label>
+          <button onClick={() => move(i, -1)}>↑</button><button onClick={() => move(i, 1)}>↓</button></div>)}</div>}</span>
       <button className="ghost" onClick={() => setPrefs({})}>Reset view</button>
-    </div>
-    {panel && <div className="colpanel">{order.map((c, i) => <div key={c}>
-      <label><input type="checkbox" checked={!hidden.includes(c)} onChange={() => set({ hidden: toggle(hidden, c) })} />{c}</label>
-      <button onClick={() => move(i, -1)}>↑</button><button onClick={() => move(i, 1)}>↓</button></div>)}</div>}
+    </>, tools)}
     <div className="table-wrap"><table className="grid">
       <thead>
         {hasGroups && <tr className="groups"><th className="pin" />{groups.map(x => <th key={x.i} colSpan={x.n} style={stick(x.i)}>{x.g}</th>)}</tr>}

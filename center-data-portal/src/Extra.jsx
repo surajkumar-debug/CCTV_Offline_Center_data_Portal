@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { useDismiss } from "./useDismiss";
 
 const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const val = (r, k) => String(r.row_data?.[k] ?? "");
 
 export function HeaderFilter({ open, rows, filters, setFilters, close }) {
   const [q, setQ] = useState("");
+  const ref = useDismiss(close);
   const all = [...new Set(rows.map(r => val(r, open.col)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const picked = filters[open.col] ?? all;
   const set = list => setFilters({ ...filters, [open.col]: list });
   const shown = all.filter(v => v.toLowerCase().includes(q.toLowerCase()));
-  return <div className="filter-pop" style={{ top: open.top, left: Math.max(8, Math.min(open.left, window.innerWidth - 268)) }}>
+  return <div className="filter-pop" ref={ref} style={{ top: open.top, left: Math.max(8, Math.min(open.left, window.innerWidth - 268)) }}>
     <input autoFocus placeholder="Search values" value={q} onChange={e => setQ(e.target.value)} />
     <div className="filter-actions"><button onClick={() => set(shown)}>Select shown</button><button onClick={() => set([])}>Clear all</button><button onClick={() => { const n = { ...filters }; delete n[open.col]; setFilters(n); close(); }}>Reset</button><button onClick={close}>Done</button></div>
     <div className="filter-list">{shown.map(v => <label key={v}><input type="checkbox" checked={picked.includes(v)} onChange={() => set(picked.includes(v) ? picked.filter(x => x !== v) : [...picked, v])} />{v || "(Blank)"}</label>)}</div>
