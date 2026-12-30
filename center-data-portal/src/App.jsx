@@ -1,19 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { Search, RefreshCw, LogOut, LayoutDashboard, Building2, ShieldCheck, Download, X } from "lucide-react";
+import { Admin, Summary, HeaderFilter } from "./Extra";
 
 const PAGE = 50;
 const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const text = (row, key) => String(row?.row_data?.[key] ?? "");
 const unique = list => [...new Set(list.filter(Boolean))].sort();
-
-import { useEffect, useState } from "react";
-import { supabase } from "./lib/supabase";
-
-const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const val = (r, k) => String(r.row_data?.[k] ?? "");
-
-
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -25,8 +18,10 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [lastLoaded, setLastLoaded] = useState(null);
-  const [type, setType] = useState("");
-  const [code, setCode] = useState("");
+  const [view, setView] = useState("data");
+  const [cols, setCols] = useState([]);
+  const [filters, setFilters] = useState({});
+  const [open, setOpen] = useState(null);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState(null);
 
@@ -39,7 +34,7 @@ export default function App() {
 
   useEffect(() => {
     if (session?.user) loadProfileAndRows();
-    else { setProfile(null); setRows([]); }
+    else { setProfile(null); setRows([]); setCols([]); setFilters({}); setSelected(null); setView("data"); }
   }, [session]);
 
   async function loadProfileAndRows() {
@@ -48,9 +43,10 @@ export default function App() {
       const { data: p, error: pe } = await supabase.from("profiles").select("full_name, role").eq("id", session.user.id).single();
       if (pe) throw pe;
       setProfile(p);
-      const { data, error: de } = await supabase.from("center_list_datewise").select("id,sheet_row_number,vendor_code,vendor_type,row_data,updated_at").order("sheet_row_number").limit(5000);
+      const { data, error: de } = await supabase.rpc("get_center_data");
       if (de) throw de;
-      setRows(data || []);
+      setRows(data.rows);
+      setCols(data.columns);
       setLastLoaded(new Date());
     } catch (e) { setError(e.message || "Unable to load portal data."); }
     finally { setLoading(false); }
@@ -64,23 +60,19 @@ export default function App() {
 
   async function signOut() { await supabase.auth.signOut(); }
 
-  // Sheet ka column order "__columns" se aata hai (jsonb key order save nahi karta)
   const columns = useMemo(() => {
-    const saved = rows.find(r => r.row_data?.__columns)?.row_data.__columns;
-    const all = saved || [...new Set(rows.flatMap(r => Object.keys(r.row_data || {})))].filter(k => k !== "__columns");
-    const main = all.find(k => norm(k) === "centername") || all.find(k => norm(k).includes("centername"));
-    return main ? [main, ...all.filter(k => k !== main)] : all;
-  }, [rows]);
+    const main = cols.find(k => norm(k).includes("centername"));
+    return main ? [main, ...cols.filter(k => k !== main)] : cols;
+  }, [cols]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter(r =>
-      (!type || r.vendor_type === type) &&
-      (!code || r.vendor_code === code) &&
+      Object.entries(filters).every(([k, v]) => v.includes(text(r, k))) &&
       (!q || columns.some(k => text(r, k).toLowerCase().includes(q))));
-  }, [rows, columns, query, type, code]);
+  }, [rows, columns, query, filters]);
 
-  useEffect(() => setPage(0), [query, type, code]);
+  useEffect(() => setPage(0), [query, filters]);
   useEffect(() => {
     const esc = e => e.key === "Escape" && setSelected(null);
     window.addEventListener("keydown", esc);
@@ -117,23 +109,24 @@ export default function App() {
 
   return <div className="app-shell">
     <aside className="sidebar"><div className="side-brand"><div className="brand-mark small"><Building2 size={19}/></div><span>Center Portal</span></div>
-      <div className="nav-active"><LayoutDashboard size={18}/> Overview</div>
+      <nav>{[["data","Center data"],["summary","Dashboard"],...(profile?.role==="admin"?[["admin","Admin"]]:[])].map(([id,label])=><button key={id} className={view===id?"nav-active":"nav-item"} onClick={()=>{setView(id);setOpen(null);}}><LayoutDashboard size={18}/> {label}</button>)}</nav>
       <div className="side-note"><ShieldCheck size={16}/> Secure vendor access</div>
       <div className="side-user"><div className="avatar">{(profile?.full_name || session.user.email).slice(0,1).toUpperCase()}</div><div><b>{profile?.full_name || "Portal User"}</b><small>{profile?.role || "vendor"}</small></div></div>
     </aside>
     <main className="content">
       <header className="topbar"><div><h1>Center List Datewise</h1><p className="muted">{filtered.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} records, {columns.length} columns{lastLoaded && `, loaded ${lastLoaded.toLocaleTimeString()}`}</p></div><button className="ghost" onClick={signOut}><LogOut size={16}/> Sign out</button></header>
       {error && <div className="error">{error}</div>}
-      <section className="table-panel">
+      {view==="summary" && <Summary rows={filtered} columns={columns}/>}
+      {view==="admin" && profile?.role==="admin" && <Admin columns={columns}/>}
+      {view==="data" && <section className="table-panel">
         <div className="toolbar">
           <div className="search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search all columns"/></div>
-          <select value={type} onChange={e=>setType(e.target.value)} aria-label="Vendor type"><option value="">All vendor types</option>{unique(rows.map(r=>r.vendor_type)).map(v=><option key={v}>{v}</option>)}</select>
-          <select value={code} onChange={e=>setCode(e.target.value)} aria-label="Vendor code"><option value="">All vendor codes</option>{unique(rows.map(r=>r.vendor_code)).map(v=><option key={v}>{v}</option>)}</select>
+          <button className="ghost" onClick={()=>{setFilters({});setQuery("");}}>Clear filters</button>
           <button className="secondary" onClick={loadProfileAndRows} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button>
           <button className="primary" onClick={downloadCsv} disabled={!filtered.length}><Download size={16}/> Download CSV</button>
         </div>
         <div className="table-wrap"><table>
-          <thead><tr>{columns.map(k=><th key={k}>{k}</th>)}</tr></thead>
+          <thead><tr>{columns.map(k=><th key={k}>{k}<button className={filters[k]?"fbtn on":"fbtn"} aria-label={"Filter "+k} onClick={e=>{const b=e.currentTarget.getBoundingClientRect();setOpen({col:k,top:b.bottom+4,left:b.left});}}>▾</button></th>)}</tr></thead>
           <tbody>
             {filtered.slice(current*PAGE, (current+1)*PAGE).map(r=><tr key={r.id} tabIndex={0} onClick={()=>setSelected(r)} onKeyDown={e=>e.key==="Enter" && setSelected(r)}>{columns.map(k=><td key={k} title={text(r,k)}>{text(r,k)}</td>)}</tr>)}
             {!filtered.length && <tr><td colSpan={columns.length || 1} className="empty">{loading ? "Loading records…" : "No records found. Clear the filters or press Refresh."}</td></tr>}
@@ -141,7 +134,8 @@ export default function App() {
         </table></div>
         <div className="table-footer"><span>Click a row to see full details</span>
           <span className="pager"><button className="ghost" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button> Page {current+1} of {pages} <button className="ghost" disabled={current>=pages-1} onClick={()=>setPage(current+1)}>Next</button></span></div>
-      </section>
+      </section>}
+      {open && <HeaderFilter key={open.col} open={open} rows={rows} filters={filters} setFilters={setFilters} close={()=>setOpen(null)}/>}
     </main>
     {selected && <div className="overlay" onClick={()=>setSelected(null)}>
       <aside className="drawer" onClick={e=>e.stopPropagation()}>
@@ -151,73 +145,4 @@ export default function App() {
       </aside>
     </div>}
   </div>;
-}
-
-
-
-export function HeaderFilter({ open, rows, filters, setFilters, close }) {
-  const [q, setQ] = useState("");
-  const all = [...new Set(rows.map(r => val(r, open.col)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const picked = filters[open.col] ?? all;
-  const set = list => setFilters({ ...filters, [open.col]: list });
-  const shown = all.filter(v => v.toLowerCase().includes(q.toLowerCase()));
-  return <div className="filter-pop" style={{ top: open.top, left: Math.max(8, Math.min(open.left, window.innerWidth - 268)) }}>
-    <input autoFocus placeholder="Search values" value={q} onChange={e => setQ(e.target.value)} />
-    <div className="filter-actions"><button onClick={() => set(shown)}>Select shown</button><button onClick={() => set([])}>Clear all</button><button onClick={() => { const n = { ...filters }; delete n[open.col]; setFilters(n); close(); }}>Reset</button><button onClick={close}>Done</button></div>
-    <div className="filter-list">{shown.map(v => <label key={v}><input type="checkbox" checked={picked.includes(v)} onChange={() => set(picked.includes(v) ? picked.filter(x => x !== v) : [...picked, v])} />{v || "(Blank)"}</label>)}</div>
-  </div>;
-}
-
-export function Summary({ rows, columns }) {
-  const wanted = ["projectcode", "vendorcode", "accountholder", "zmname", "zone", "vendortype"];
-  const groups = columns.filter(c => wanted.some(w => norm(c).includes(w)));
-  const [by, setBy] = useState("");
-  const [sum, setSum] = useState("");
-  const key = by || groups[0] || columns[0] || "";
-  const map = {};
-  rows.forEach(r => {
-    const g = val(r, key) || "(Blank)";
-    map[g] ??= { n: 0, total: 0 };
-    map[g].n++;
-    map[g].total += Number(val(r, sum).replace(/[^0-9.-]/g, "")) || 0;
-  });
-  return <section className="table-panel">
-    <div className="toolbar">
-      <label>Group by <select value={key} onChange={e => setBy(e.target.value)}>{(groups.length ? groups : columns).map(c => <option key={c}>{c}</option>)}</select></label>
-      <label>Total of <select value={sum} onChange={e => setSum(e.target.value)}><option value="">None</option>{columns.map(c => <option key={c}>{c}</option>)}</select></label>
-    </div>
-    <div className="table-wrap"><table><thead><tr><th>{key}</th><th>Records</th>{sum && <th>Total {sum}</th>}</tr></thead>
-      <tbody>{Object.entries(map).sort((a, b) => b[1].n - a[1].n).map(([g, v]) => <tr key={g}><td>{g}</td><td>{v.n}</td>{sum && <td>{v.total.toLocaleString("en-IN")}</td>}</tr>)}</tbody></table></div>
-  </section>;
-}
-
-export function Admin({ columns }) {
-  const [users, setUsers] = useState([]);
-  const [u, setU] = useState(null);
-  const [msg, setMsg] = useState("");
-  async function load() {
-    const { data, error } = await supabase.rpc("admin_list_users");
-    if (error) setMsg(error.message); else setUsers(data || []);
-  }
-  useEffect(() => { load(); }, []);
-  const edit = x => { setMsg(""); setU({ ...x, zones: (x.zones || []).join(", "), vendors: (x.vendors || []).join("\n"), columns: x.columns || [] }); };
-  async function save() {
-    const split = s => s.split(/[,\n]/).map(v => v.trim()).filter(Boolean);
-    const { error } = await supabase.rpc("admin_save_access", { p_user: u.id, p_role: u.role, p_zones: split(u.zones), p_columns: u.columns, p_vendors: split(u.vendors) });
-    setMsg(error ? error.message : "Access saved");
-    if (!error) load();
-  }
-  return <section className="table-panel admin">
-    <ul>{users.map(x => <li key={x.id}><button className={u?.id === x.id ? "on" : ""} onClick={() => edit(x)}>{x.email}<small>{x.role}</small></button></li>)}</ul>
-    <div>{msg && <p className="error">{msg}</p>}{!u ? <p className="muted">Select a user to set access.</p> : <>
-      <label>Role <select value={u.role} onChange={e => setU({ ...u, role: e.target.value })}>{["admin", "mis", "zm", "vendor"].map(r => <option key={r}>{r}</option>)}</select></label>
-      {u.role === "zm" && <label>Zones (comma separated)<input value={u.zones} onChange={e => setU({ ...u, zones: e.target.value })} /></label>}
-      {u.role === "vendor" && <label>Vendor codes, one per line (CODE or CODE:Type)<textarea rows="4" value={u.vendors} onChange={e => setU({ ...u, vendors: e.target.value })} /></label>}
-      {["zm", "vendor"].includes(u.role) && <>
-        <p>Visible columns <button className="ghost" onClick={() => setU({ ...u, columns })}>All</button> <button className="ghost" onClick={() => setU({ ...u, columns: [] })}>None</button></p>
-        <div className="checks">{columns.map(c => <label key={c}><input type="checkbox" checked={u.columns.includes(c)} onChange={() => setU({ ...u, columns: u.columns.includes(c) ? u.columns.filter(x => x !== c) : [...u.columns, c] })} />{c}</label>)}</div>
-      </>}
-      <button className="primary" onClick={save}>Save access</button>
-    </>}</div>
-  </section>;
 }
