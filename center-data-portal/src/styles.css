@@ -48,3 +48,19 @@ nav{display:flex;flex-direction:column;gap:6px}.nav-item,nav .nav-active{border:
 
 .new-user{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}.new-user input{width:auto;flex:1;min-width:140px}
 .otp{margin-top:14px;font-size:13px}.otp summary{cursor:pointer;color:#087e75}.otp input,.otp button{width:100%;margin-top:8px}
+
+/* grid */
+.gridbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;font-size:13px}.gridbar input{width:64px}
+.colpanel{max-height:240px;overflow:auto;columns:280px;margin-bottom:10px;font-size:13px}.colpanel div{display:flex;gap:4px;break-inside:avoid}.colpanel label{flex:1;display:flex;gap:6px;margin:3px 0}.colpanel input{width:auto}
+.grid{border-collapse:separate;border-spacing:0;width:max-content}
+.grid th,.grid td{width:170px;min-width:170px;max-width:170px;height:36px;padding:0 10px;border-right:1px solid #e1e9ec;border-bottom:1px solid #e1e9ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:none;background:#fff;font-weight:400}
+.grid thead th{position:sticky;height:40px;font-weight:700;background:#f3f7f8}
+.grid thead .groups th{top:0;height:30px;z-index:4;background:#dcecea;text-align:center}
+.grid thead th span{display:inline-block;max-width:120px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.grid .pin{position:sticky;left:0;width:44px;min-width:44px;max-width:44px;z-index:3}.grid thead .pin{z-index:6}.pin button{border:0;background:none;color:#d99a00;font-size:16px}
+.grid tr.pinned td{background:#fff8e1}
+/* admin + dashboard */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chips button{border:1px solid #cfe0e2;background:#fff;border-radius:20px;padding:7px 16px}.chips button.on{background:#087e75;color:#fff;border-color:#087e75}
+.find{width:100%;margin-top:10px}.badge{display:inline-block!important;margin-left:8px;padding:2px 8px;border-radius:10px;background:#dcecea;text-transform:uppercase}.rule{margin:12px 0;padding:12px;border:1px solid #e1e9ec;border-radius:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}.kpis div{padding:18px;border-radius:14px;color:#fff;background:linear-gradient(135deg,#102b3b,#087e75)}.kpis strong{display:block;font-size:28px}
+.bar{display:grid;grid-template-columns:minmax(120px,240px) 1fr 100px;gap:12px;width:100%;border:0;background:none;text-align:left;padding:7px 0}.bar i{background:#edf3f4;border-radius:6px}.bar b{display:block;height:100%;min-height:16px;border-radius:6px;background:linear-gradient(90deg,#087e75,#4cc3b0)}.bar em{font-style:normal;text-align:right}
