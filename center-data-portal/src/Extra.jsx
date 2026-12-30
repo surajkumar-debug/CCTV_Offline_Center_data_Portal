@@ -49,24 +49,76 @@ export function Admin({ columns }) {
     if (error) setMsg(error.message); else setUsers(data || []);
   }
   useEffect(() => { load(); }, []);
-  const edit = x => { setMsg(""); setU({ ...x, zones: (x.zones || []).join(", "), vendors: (x.vendors || []).join("\n"), columns: x.columns || [] }); };
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
+  const [field, setField] = useState("");
+  async function account(body) {
+    const { error } = await supabase.functions.invoke("admin-users", { body });
+    const detail = error && await error.context?.json?.().catch(() => null);
+    setMsg(error ? detail?.error || error.message : body.id ? "Password changed" : "User created, ab access set karo");
+    if (!error) { setPass(""); setEmail(""); load(); }
+  }
+  const edit = x => { setMsg(""); setPass(""); setU({ ...x, scopes: Object.fromEntries(Object.entries(x.scopes || {}).map(([k, v]) => [k, v.join(", ")])), vendors: (x.vendors || []).join("\n"), columns: x.columns || [] }); };
   async function save() {
     const split = s => s.split(/[,\n]/).map(v => v.trim()).filter(Boolean);
-    const { error } = await supabase.rpc("admin_save_access", { p_user: u.id, p_role: u.role, p_zones: split(u.zones), p_columns: u.columns, p_vendors: split(u.vendors) });
+    const { error } = await supabase.rpc("admin_save_access", { p_user: u.id, p_role: u.role, p_scopes: Object.fromEntries(Object.entries(u.scopes).map(([k, v]) => [k, split(v)]).filter(([, v]) => v.length)), p_columns: u.columns, p_vendors: split(u.vendors) });
     setMsg(error ? error.message : "Access saved");
     if (!error) load();
   }
   return <section className="table-panel admin">
-    <ul>{users.map(x => <li key={x.id}><button className={u?.id === x.id ? "on" : ""} onClick={() => edit(x)}>{x.email}<small>{x.role}</small></button></li>)}</ul>
+    <div><div className="new-user"><input placeholder="New user email" value={email} onChange={e => setEmail(e.target.value)} /><input type="password" autoComplete="new-password" placeholder="Password (8+)" value={u ? "" : pass} onFocus={() => setU(null)} onChange={e => setPass(e.target.value)} /><button className="primary" onClick={() => account({ email, password: pass })}>Create user</button></div>
+    <ul>{users.map(x => <li key={x.id}><button className={u?.id === x.id ? "on" : ""} onClick={() => edit(x)}>{x.email}<small>{x.role}</small></button></li>)}</ul></div>
     <div>{msg && <p className="error">{msg}</p>}{!u ? <p className="muted">Select a user to set access.</p> : <>
-      <label>Role <select value={u.role} onChange={e => setU({ ...u, role: e.target.value })}>{["admin", "mis", "zm", "vendor"].map(r => <option key={r}>{r}</option>)}</select></label>
-      {u.role === "zm" && <label>Zones (comma separated)<input value={u.zones} onChange={e => setU({ ...u, zones: e.target.value })} /></label>}
+      <label>Role <select value={u.role} onChange={e => setU({ ...u, role: e.target.value })}>{["admin", "mis", "zm", "pc", "vendor"].map(r => <option key={r}>{r}</option>)}</select></label>
+      {["zm", "pc"].includes(u.role) && <div>
+        <p>Data rules (column chuno, values comma se). Saare rules match hone chahiye.</p>
+        <select value={field} onChange={e => { const k = e.target.value; setField(""); if (k) setU({ ...u, scopes: { ...u.scopes, [k]: u.scopes[k] || "" } }); }}><option value="">+ Add rule (Zone, ZM Name, PC...)</option>{columns.map(c => <option key={c}>{c}</option>)}</select>
+        {Object.entries(u.scopes).map(([k, v]) => <label key={k}>{k}<input value={v} onChange={e => setU({ ...u, scopes: { ...u.scopes, [k]: e.target.value } })} /></label>)}
+      </div>}
       {u.role === "vendor" && <label>Vendor codes, one per line (CODE or CODE:Type)<textarea rows="4" value={u.vendors} onChange={e => setU({ ...u, vendors: e.target.value })} /></label>}
-      {["zm", "vendor"].includes(u.role) && <>
+      {["zm", "pc", "vendor"].includes(u.role) && <>
         <p>Visible columns <button className="ghost" onClick={() => setU({ ...u, columns })}>All</button> <button className="ghost" onClick={() => setU({ ...u, columns: [] })}>None</button></p>
         <div className="checks">{columns.map(c => <label key={c}><input type="checkbox" checked={u.columns.includes(c)} onChange={() => setU({ ...u, columns: u.columns.includes(c) ? u.columns.filter(x => x !== c) : [...u.columns, c] })} />{c}</label>)}</div>
       </>}
       <button className="primary" onClick={save}>Save access</button>
+      <div className="new-user"><input type="password" autoComplete="new-password" placeholder="Naya password (8+)" value={pass} onChange={e => setPass(e.target.value)} /><button className="ghost" onClick={() => account({ id: u.id, password: pass })}>Set password</button></div>
     </>}</div>
   </section>;
+}
+
+export function OtpLogin() {
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function send() {
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
+    setMsg(error ? error.message : "OTP email pe bheja gaya");
+    if (!error) setSent(true);
+  }
+  async function verify() {
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    if (error) setMsg(error.message);
+  }
+  return <details className="otp"><summary>Login with OTP / Forgot password</summary>
+    <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
+    {sent && <input inputMode="numeric" placeholder="OTP" value={code} onChange={e => setCode(e.target.value)} />}
+    <button type="button" className="primary" onClick={sent ? verify : send}>{sent ? "Verify and login" : "Send OTP"}</button>
+    {sent && <button type="button" className="ghost" onClick={send}>Resend</button>}
+    <p className="muted">{msg || "Password bhool gaye? OTP se login karke Change password dabao."}</p>
+  </details>;
+}
+
+export function ChangePassword() {
+  const [show, setShow] = useState(false);
+  const [pass, setPass] = useState("");
+  const [msg, setMsg] = useState("");
+  async function save() {
+    if (pass.length < 8) return setMsg("Kam se kam 8 characters");
+    const { error } = await supabase.auth.updateUser({ password: pass });
+    setMsg(error ? error.message : "Password badal gaya");
+    if (!error) setPass("");
+  }
+  if (!show) return <button className="ghost" onClick={() => setShow(true)}>Change password</button>;
+  return <span className="new-user"><input type="password" autoComplete="new-password" placeholder="New password" value={pass} onChange={e => setPass(e.target.value)} /><button className="primary" onClick={save}>Save</button><button className="ghost" onClick={() => { setShow(false); setMsg(""); setPass(""); }}>Close</button>{msg}</span>;
 }
