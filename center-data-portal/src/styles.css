@@ -45,3 +45,6 @@ nav{display:flex;flex-direction:column;gap:6px}.nav-item,nav .nav-active{border:
 .admin{display:grid;grid-template-columns:260px 1fr;gap:20px}.admin ul{list-style:none;margin:0;padding:0}.admin li button{width:100%;text-align:left;padding:10px;border:0;background:none;border-radius:8px}.admin li button.on{background:#e8f5f2}.admin li small{display:block;color:#758692}
 .admin textarea{display:block;width:100%;font:inherit}.checks{max-height:320px;overflow:auto;columns:240px;margin-bottom:14px}
 @media(max-width:800px){.admin{grid-template-columns:1fr}nav{flex-direction:row}.nav-item,nav .nav-active{display:flex}}
+
+.new-user{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}.new-user input{width:auto;flex:1;min-width:140px}
+.otp{margin-top:14px;font-size:13px}.otp summary{cursor:pointer;color:#087e75}.otp input,.otp button{width:100%;margin-top:8px}
