@@ -35,3 +35,13 @@ button:disabled{opacity:.5;cursor:default}
 .drawer dl div{display:grid;grid-template-columns:42% 1fr;gap:12px;padding:10px 0;border-top:1px solid #edf1f2;font-size:13px}
 .drawer dt{color:#758692}.drawer dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:800px){.content{padding:14px 10px}.table-wrap{max-height:65vh}td{max-width:170px}}
+
+/* tabs, filters, admin */
+nav{display:flex;flex-direction:column;gap:6px}.nav-item,nav .nav-active{border:0;text-align:left;width:100%}.nav-item{display:flex;gap:12px;align-items:center;padding:12px;background:none;color:#a9c3ca;border-radius:9px;font-size:13px}
+.fbtn{border:0;background:none;margin-left:6px;color:#687d88}.fbtn.on{background:#087e75;color:#fff;border-radius:4px}
+.filter-pop{position:fixed;z-index:20;width:260px;background:#fff;border:1px solid #dce6e9;border-radius:10px;padding:10px;box-shadow:0 12px 30px #17384a26}
+.filter-actions{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.filter-list{max-height:240px;overflow:auto}
+.filter-list label,.checks label{display:flex;gap:8px;margin:6px 0;font-weight:400}.filter-list input,.checks input{width:auto;margin:0}
+.admin{display:grid;grid-template-columns:260px 1fr;gap:20px}.admin ul{list-style:none;margin:0;padding:0}.admin li button{width:100%;text-align:left;padding:10px;border:0;background:none;border-radius:8px}.admin li button.on{background:#e8f5f2}.admin li small{display:block;color:#758692}
+.admin textarea{display:block;width:100%;font:inherit}.checks{max-height:320px;overflow:auto;columns:240px;margin-bottom:14px}
+@media(max-width:800px){.admin{grid-template-columns:1fr}nav{flex-direction:row}.nav-item,nav .nav-active{display:flex}}
