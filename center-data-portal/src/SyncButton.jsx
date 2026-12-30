@@ -2,7 +2,7 @@ import { useState } from "react";
 import { supabase } from "./lib/supabase";
 
 // Apps Script web app ka /exec URL yahan paste karo
-const SYNC_URL = "PASTE_WEB_APP_URL_HERE";
+const SYNC_URL = "https://script.google.com/macros/s/AKfycbz2JjRcZN-tqa1rgo2pwCPHa9s83LTZY-EEMaEhavDtsnfGRdkneMpweDPUOs45R0Rg/exec";
 
 export function SyncButton({ onDone }) {
   const [busy, setBusy] = useState(false);
