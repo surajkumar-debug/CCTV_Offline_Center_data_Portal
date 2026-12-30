@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase";
 import { Search, RefreshCw, LogOut, LayoutDashboard, Building2, ShieldCheck, Download, X } from "lucide-react";
 import { Admin, Summary } from "./Admin";
 import { DataTable } from "./Table";
+import { SyncButton } from "./SyncButton";
 import { HeaderFilter, OtpLogin, ChangePassword } from "./Extra";
 
 const PAGE = 50;
@@ -116,7 +117,7 @@ export default function App() {
       <div className="side-user"><div className="avatar">{(profile?.full_name || session.user.email).slice(0,1).toUpperCase()}</div><div><b>{profile?.full_name || "Portal User"}</b><small>{profile?.role || "vendor"}</small></div></div>
     </aside>
     <main className="content">
-      <header className="topbar"><div><h1>Center List Datewise</h1><p className="muted">{filtered.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} records, {columns.length} columns{lastLoaded && `, loaded ${lastLoaded.toLocaleTimeString()}`}</p></div><ChangePassword/><button className="ghost" onClick={signOut}><LogOut size={16}/> Sign out</button></header>
+      <header className="topbar"><div><h1>Center List Datewise</h1><p className="muted">{filtered.length.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")} records, {columns.length} columns{lastLoaded && `, loaded ${lastLoaded.toLocaleTimeString()}`}</p></div>{profile?.role==="admin" && <SyncButton onDone={loadProfileAndRows}/>}<ChangePassword/><button className="ghost" onClick={signOut}><LogOut size={16}/> Sign out</button></header>
       {error && <div className="error">{error}</div>}
       {view==="summary" && <Summary rows={filtered} columns={columns} onPick={(k,v)=>{setFilters({...filters,[k]:[v]});setView("data");}}/>}
       {view==="admin" && profile?.role==="admin" && <Admin columns={columns} rows={rows}/>}
