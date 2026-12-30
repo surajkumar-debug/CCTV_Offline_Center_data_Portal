@@ -1,0 +1,55 @@
+import { useEffect, useState } from "react";
+
+const W = 170;
+const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+const ink = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? "#102b3b" : "#fff"; };
+
+export function DataTable({ userKey, columns, meta, all, rows, filters, onFilter, onRow }) {
+  const [prefs, setPrefs] = useState(() => read(userKey));
+  const [panel, setPanel] = useState(false);
+  useEffect(() => { try { localStorage.setItem(userKey, JSON.stringify(prefs)); } catch {} }, [prefs, userKey]);
+
+  const order = [...(prefs.order || []).filter(c => columns.includes(c)), ...columns.filter(c => !(prefs.order || []).includes(c))];
+  const hidden = prefs.hidden || [], pinned = prefs.pinned || [], frozen = prefs.frozen ?? 1;
+  const shown = order.filter(c => !hidden.includes(c));
+  const set = patch => setPrefs({ ...prefs, ...patch });
+  const toggle = (list, v) => list.includes(v) ? list.filter(x => x !== v) : [...list, v];
+  const move = (i, d) => { const n = [...order]; if (!n[i + d]) return; [n[i], n[i + d]] = [n[i + d], n[i]]; set({ order: n }); };
+  const stick = i => i < frozen ? { position: "sticky", left: 44 + i * W } : {};
+
+  const groups = [];
+  shown.forEach((c, i) => {
+    const g = meta[c]?.g || "", last = groups[groups.length - 1];
+    if (last && last.g === g && i !== frozen) last.n++; else groups.push({ g, n: 1, i });
+  });
+  const hasGroups = groups.some(x => x.g);
+  const pinRows = all.filter(r => pinned.includes(r.id));
+  const headH = hasGroups ? 70 : 40;
+
+  const line = (r, pin) => <tr key={r.id} className={pin >= 0 ? "pinned" : ""} onClick={() => onRow(r)}>
+    <td className="pin" style={pin >= 0 ? { top: headH + pin * 36 } : {}}><button title="Freeze row" onClick={e => { e.stopPropagation(); set({ pinned: toggle(pinned, r.id) }); }}>{pin >= 0 ? "★" : "☆"}</button></td>
+    {shown.map((c, i) => <td key={c} title={String(r.row_data[c] ?? "")} style={{ ...stick(i), ...(pin >= 0 ? { position: "sticky", top: headH + pin * 36, zIndex: i < frozen ? 3 : 2 } : {}) }}>{r.row_data[c]}</td>)}
+  </tr>;
+
+  return <>
+    <div className="gridbar">
+      <label>Freeze columns <input type="number" min="0" max="5" value={frozen} onChange={e => set({ frozen: Math.max(0, Math.min(5, Number(e.target.value))) })} /></label>
+      <button className="ghost" onClick={() => setPanel(!panel)}>Arrange columns</button>
+      <button className="ghost" onClick={() => setPrefs({})}>Reset view</button>
+    </div>
+    {panel && <div className="colpanel">{order.map((c, i) => <div key={c}>
+      <label><input type="checkbox" checked={!hidden.includes(c)} onChange={() => set({ hidden: toggle(hidden, c) })} />{c}</label>
+      <button onClick={() => move(i, -1)}>↑</button><button onClick={() => move(i, 1)}>↓</button></div>)}</div>}
+    <div className="table-wrap"><table className="grid">
+      <thead>
+        {hasGroups && <tr className="groups"><th className="pin" />{groups.map(x => <th key={x.i} colSpan={x.n} style={stick(x.i)}>{x.g}</th>)}</tr>}
+        <tr><th className="pin" style={{ top: headH - 40 }} />{shown.map((c, i) => {
+          const bg = meta[c]?.c && meta[c].c !== "#ffffff" ? meta[c].c : "#f3f7f8";
+          return <th key={c} title={c} style={{ ...stick(i), top: headH - 40, zIndex: i < frozen ? 5 : 4, background: bg, color: ink(bg) }}><span>{c}</span>
+            <button className={filters[c] ? "fbtn on" : "fbtn"} aria-label={"Filter " + c} onClick={e => { const b = e.currentTarget.getBoundingClientRect(); onFilter({ col: c, top: b.bottom + 4, left: b.left }); }}>▾</button></th>;
+        })}</tr>
+      </thead>
+      <tbody>{pinRows.map((r, i) => line(r, i))}{rows.filter(r => !pinned.includes(r.id)).map(r => line(r, -1))}</tbody>
+    </table>{!rows.length && !pinRows.length && <p className="empty">No records found</p>}</div>
+  </>;
+}
